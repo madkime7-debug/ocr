@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolaLab — Sistem OCR (SVM &amp; KNN) &amp; Steganografi LSB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <path d="M14 17.5h7M17.5 14v7" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PolaLab</div>
+          <div class="brand-sub">OCR (SVM &amp; KNN) &amp; Steganografi LSB</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Menu Utama">
+        <button class="nav-tab active" data-tab="ocr" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10M12 7v10"/></svg>
+          Deteksi OCR
+        </button>
+        <button class="nav-tab" data-tab="embed" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><path d="M12 15v3"/></svg>
+          Sisipkan Pesan
+        </button>
+        <button class="nav-tab" data-tab="extract" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/><path d="M12 15v3"/></svg>
+          Baca Pesan
+        </button>
+        <button class="nav-tab" data-tab="eval" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>
+          Evaluasi Model
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="status-pill" id="modelStatusPill" title="Status Model OCR">
+          <span class="status-dot"></span>
+          <span id="modelStatusText">Memuat...</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Banner jika model belum siap -->
+    <div id="modelWarningBanner" class="alert warn hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div>
+        <strong>Model OCR belum tersedia.</strong> <span id="modelWarningText"></span>
+        Fitur Steganografi LSB (Sisipkan &amp; Baca Pesan) tetap dapat digunakan penuh.
+        <button class="btn btn-sm btn-secondary" style="margin-left:8px" id="btnReloadModels">Muat Ulang Model</button>
+      </div>
+    </div>
+
+    <!-- ===================== TAB 1: DETEKSI OCR ===================== -->
+    <section id="tab-ocr" class="tab-panel active">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Deteksi Karakter &amp; Kalimat (OCR)</h1>
+          <p class="page-desc">
+            Unggah gambar, gambar manual di kanvas, atau ketik teks untuk dibuatkan gambar uji. Sistem otomatis mengenali karakter <code>0–9</code> &amp; <code>A–Z</code> menggunakan dua model sekaligus: <strong>SVM (RBF)</strong> dan <strong>KNN (k=3)</strong> berbasis fitur HOG 324 dimensi.
+          </p>
+        </div>
+        <div class="chip-row">
+          <span class="chip svm" id="chipSvmAcc">SVM RBF</span>
+          <span class="chip knn" id="chipKnnAcc">KNN k=3</span>
+          <span class="chip">HOG 32×32 → 324 fitur</span>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <!-- Input Column -->
+        <div>
+          <div class="card">
+            <div class="segmented" role="tablist">
+              <button class="seg-btn active" data-ocr-mode="upload">Unggah</button>
+              <button class="seg-btn" data-ocr-mode="draw">Kanvas Tulis</button>
+              <button class="seg-btn" data-ocr-mode="type">Ketik → Gambar</button>
+            </div>
+
+            <!-- Mode 1: Upload -->
+            <div class="input-mode active" id="ocr-mode-upload">
+              <div class="dropzone" id="ocrDropzone">
+                <input type="file" id="ocrFileInput" accept="image/*" />
+                <div id="ocrDropEmpty">
+                  <div class="drop-icon" style="margin:0 auto 8px">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </div>
+                  <div class="drop-title">Tarik gambar ke sini atau klik untuk memilih</div>
+                  <div class="drop-hint">Mendukung PNG, JPG, WEBP • Bisa juga tempel (Ctrl+V)</div>
+                </div>
+                <div id="ocrDropPreview" class="hidden">
+                  <img id="ocrPreviewImg" class="drop-preview-img" alt="Pratinjau gambar OCR" />
+                  <div class="drop-file-meta" id="ocrFileMeta" style="margin-top:8px"></div>
+                </div>
+              </div>
+
+              <div class="section-label">Coba Gambar Contoh</div>
+              <div class="sample-grid" id="ocrSampleGrid"></div>
+            </div>
+
+            <!-- Mode 2: Draw Canvas -->
+            <div class="input-mode" id="ocr-mode-draw">
+              <div class="canvas-wrap">
+                <canvas id="drawCanvas" width="760" height="300"></canvas>
+              </div>
+              <div class="canvas-tools">
+                <label class="brush-control">
+                  Tebal
+                  <input type="range" id="brushSize" min="6" max="28" value="14" />
+                  <span id="brushSizeVal" style="font-family:var(--font-mono);font-weight:700">14</span>
+                </label>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-secondary" id="btnCanvasUndo" type="button">Undo</button>
+                  <button class="btn btn-sm btn-secondary" id="btnCanvasClear" type="button">Hapus</button>
+                </div>
+              </div>
+              <p class="drop-hint" style="margin:8px 0 0">
+                Tips: Tulis huruf kapital cetak (A–Z) atau angka (0–9) dengan jarak antar huruf yang cukup rapi.
+              </p>
+            </div>
+
+            <!-- Mode 3: Type to Image -->
+            <div class="input-mode" id="ocr-mode-type">
+              <div class="field">
+                <label for="ocrGenText">
+                  Masukkan karakter / kalimat
+                  <span style="font-weight:500;color:var(--text-muted)">0–9, A–Z (Enter = baris baru)</span>
+                </label>
+                <textarea id="ocrGenText" class="textarea mono" rows="2" placeholder="Contoh: UTY2026&#10;HALO DUNIA">UTY2026</textarea>
+              </div>
+              <div class="inline-options">
+                <label class="brush-control" style="flex:1">
+                  Ukuran Font
+                  <input type="range" id="ocrGenSize" min="36" max="90" value="62" style="flex:1" />
+                  <span id="ocrGenSizeVal" style="font-family:var(--font-mono);font-weight:700">62</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="ocrGenDark" />
+                  Latar gelap
+                </label>
+              </div>
+              <div class="preset-row">
+                <button class="preset-pill" data-gen-preset="UTY2026">UTY2026</button>
+                <button class="preset-pill" data-gen-preset="POLA LAB">POLA LAB</button>
+                <button class="preset-pill" data-gen-preset="INDONESIA&#10;MERDEKA 45">Multi-baris</button>
+                <button class="preset-pill" data-gen-preset="0O0O 1I 8B">Uji 0 vs O</button>
+              </div>
+            </div>
+
+            <!-- Advanced Options -->
+            <details class="options-box">
+              <summary>
+                <span>Opsi Segmentasi &amp; Prapemrosesan</span>
+                <span style="font-size:11px;color:var(--text-muted)">▾</span>
+              </summary>
+              <div class="options-content">
+                <div class="field" style="margin-top:8px">
+                  <label for="ocrPolarity">Polaritas Latar Belakang</label>
+                  <select id="ocrPolarity" class="select">
+                    <option value="auto">Otomatis (deteksi rata-rata piksel)</option>
+                    <option value="light_bg">Latar Terang (teks gelap)</option>
+                    <option value="dark_bg">Latar Gelap (teks terang)</option>
+                  </select>
+                </div>
+                <div class="inline-options">
+                  <label class="check-label">
+                    <input type="checkbox" id="ocrDetectSpaces" checked />
+                    Deteksi spasi kata
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" id="ocrDenoise" />
+                    Filter noise (blur + open)
+                  </label>
+                </div>
+                <label class="brush-control" style="width:100%;justify-content:space-between">
+                  Tinggi min. kontur: <input type="range" id="ocrMinHeight" min="6" max="36" value="10" style="flex:1;margin:0 10px" />
+                  <span id="ocrMinHeightVal" style="font-family:var(--font-mono);font-weight:700">10px</span>
+                </label>
+              </div>
+            </details>
+
+            <button class="btn btn-primary btn-block" id="btnRunOcr">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span>Deteksi dengan SVM &amp; KNN</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Column -->
+        <div>
+          <div class="card" id="ocrEmptyCard">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 15l4-8 4 8M9.5 12h5"/></svg>
+              </div>
+              <div class="empty-title">Belum Ada Hasil Deteksi</div>
+              <div class="empty-desc">
+                Pilih salah satu gambar contoh, unggah gambar Anda, tulis di kanvas, atau ketik kalimat lalu tekan <strong>Deteksi dengan SVM &amp; KNN</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div id="ocrResultWrap" class="hidden">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Hasil Pengenalan Teks</h2>
+                  <div class="card-subtitle" id="ocrMetaSummary">—</div>
+                </div>
+                <button class="btn btn-sm btn-emerald" id="btnSendOcrToStego">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Sisipkan ke Stego →
+                </button>
+              </div>
+
+              <div class="model-pair">
+                <!-- SVM Card -->
+                <div class="model-card svm">
+                  <div class="model-card-head">
+                    <span class="model-badge">SVM (RBF)</span>
+                    <span class="model-conf" id="ocrSvmConf">0%</span>
+                  </div>
+                  <div class="model-output-text" id="ocrSvmText">—</div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-secondary" id="btnCopySvm">Salin</button>
+                    <button class="btn btn-sm btn-ghost" id="btnSpeakSvm">🔊 Bacakan</button>
+                  </div>
+                </div>
+
+                <!-- KNN Card -->
+                <div class="model-card knn">
+                  <div class="model-card-head">
+                    <span class="model-badge">KNN (k=3)</span>
+                    <span class="model-conf" id="ocrKnnConf">0%</span>
+                  </div>
+                  <div class="model-output-text" id="ocrKnnText">—</div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-secondary" id="btnCopyKnn">Salin</button>
+                    <button class="btn btn-sm btn-ghost" id="btnSpeakKnn">🔊 Bacakan</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="agreement-strip same" id="ocrAgreementStrip">
+                <span id="ocrAgreementText">Status: Kedua model menghasilkan tebakan yang SAMA.</span>
+                <span id="ocrAgreementRate" style="font-family:var(--font-mono)">100%</span>
+              </div>
+
+              <!-- Visualisasi -->
+              <div class="stage-toolbar">
+                <div class="view-pills" id="ocrViewPills">
+                  <button class="view-pill active" data-view="compare">Perbandingan</button>
+                  <button class="view-pill" data-view="svm">SVM</button>
+                  <button class="view-pill" data-view="knn">KNN</button>
+                  <button class="view-pill" data-view="binary">Binarisasi Otsu</button>
+                  <button class="view-pill" data-view="original">Asli</button>
+                </div>
+                <span class="card-subtitle" id="ocrViewLegend">Hijau = Sama • Oranye = Berbeda</span>
+              </div>
+              <div class="image-stage">
+                <img id="ocrStageImg" alt="Visualisasi deteksi OCR" />
+              </div>
+            </div>
+
+            <!-- Per-character Breakdown -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Rincian Per Karakter (ROI 32×32 &amp; Peta HOG)</h2>
+                  <div class="card-subtitle">Klik salah satu karakter untuk melihat probabilitas Top-3 kedua model.</div>
+                </div>
+              </div>
+              <div class="char-grid" id="ocrCharGrid"></div>
+
+              <div class="char-inspector hidden" id="ocrCharInspector">
+                <div class="inspector-grid">
+                  <div class="inspector-imgs">
+                    <div class="inspector-img-box">
+                      <img id="inspRoiImg" alt="ROI" />
+                      <span>ROI 32×32</span>
+                    </div>
+                    <div class="inspector-img-box">
+                      <img id="inspHogImg" alt="HOG" />
+                      <span>Fitur HOG</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="section-label" style="margin:0 0 6px;color:var(--svm)">Top-3 SVM (RBF)</div>
+                    <div class="top3-list" id="inspSvmTop3"></div>
+                  </div>
+                  <div>
+                    <div class="section-label" style="margin:0 0 6px;color:var(--knn)">Top-3 KNN (k=3)</div>
+                    <div class="top3-list" id="inspKnnTop3"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: SISIPKAN PESAN (EMBED) ===================== -->
+    <section id="tab-embed" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Sisipkan Karakter / Kalimat (Steganografi LSB)</h1>
+          <p class="page-desc">
+            Sembunyikan karakter atau kalimat rahasia ke dalam <em>Least Significant Bit</em> (LSB) piksel gambar sampul tanpa merusak tampilan visual. Hasil disimpan dalam format lossless <strong>PNG</strong> dengan delimiter <code>###END###</code> agar identik &amp; kompatibel dengan notebook utama.
+          </p>
+        </div>
+        <div class="chip-row">
+          <span class="chip knn">LSB 1-bit / channel RGB</span>
+          <span class="chip">Delimiter: ###END###</span>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">1. Pilih Gambar Sampul (Cover)</h2>
+              <button class="btn btn-sm btn-ghost hidden" id="btnUseOcrCover">Pakai gambar OCR</button>
+            </div>
+
+            <div class="dropzone" id="embedDropzone">
+              <input type="file" id="embedFileInput" accept="image/*" />
+              <div id="embedDropEmpty">
+                <div class="drop-icon" style="margin:0 auto 8px;color:var(--knn)">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </div>
+                <div class="drop-title">Tarik gambar sampul ke sini atau klik</div>
+                <div class="drop-hint">Disarankan PNG/JPG beresolusi cukup • Output selalu PNG</div>
+              </div>
+              <div id="embedDropPreview" class="hidden">
+                <img id="embedPreviewImg" class="drop-preview-img" alt="Pratinjau gambar sampul" />
+                <div class="drop-file-meta" id="embedFileMeta" style="margin-top:8px"></div>
+              </div>
+            </div>
+
+            <div class="section-label">Atau Pilih Gambar Sampul Contoh</div>
+            <div class="sample-grid" id="coverSampleGrid"></div>
+
+            <div class="field" style="margin-top:16px">
+              <label for="secretMessageInput">
+                2. Karakter / Kalimat Rahasia
+                <span id="msgCharCount" style="font-family:var(--font-mono);font-weight:600;color:var(--text-muted)">0 karakter</span>
+              </label>
+              <textarea id="secretMessageInput" class="textarea" rows="3" placeholder="Ketik karakter, kode, atau kalimat rahasia yang ingin disembunyikan..."></textarea>
+              <div class="preset-row">
+                <button class="preset-pill" data-msg-preset="INDONESIA MERDEKA">INDONESIA MERDEKA</button>
+                <button class="preset-pill" data-msg-preset="UTY2026 | Pengenalan Pola">UTY2026</button>
+                <button class="preset-pill" data-msg-preset="Pesan rahasia berhasil disembunyikan dengan LSB.">Kalimat panjang</button>
+              </div>
+            </div>
+
+            <div class="capacity-box">
+              <div class="capacity-head">
+                <span>Kapasitas Penyimpanan Citra</span>
+                <span id="capPercentLabel" style="font-family:var(--font-mono)">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="capProgressBar"></div>
+              </div>
+              <div class="capacity-foot">
+                <span id="capUsedBytes">0 byte + 9 byte delimiter</span>
+                <span id="capMaxBytes">Maks: pilih gambar</span>
+              </div>
+            </div>
+
+            <button class="btn btn-emerald btn-block" id="btnRunEmbed">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Sisipkan Pesan ke Gambar</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" id="embedEmptyCard">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <div class="empty-title">Siap Menyisipkan Pesan Rahasia</div>
+              <div class="empty-desc">
+                Pilih gambar sampul, masukkan karakter atau kalimat rahasia, lalu klik <strong>Sisipkan Pesan ke Gambar</strong> untuk melihat hasil perbandingan, nilai PSNR, dan peta piksel LSB.
+              </div>
+            </div>
+          </div>
+
+          <div id="embedResultWrap" class="hidden">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Hasil Citra Stego (PNG Lossless)</h2>
+                  <div class="card-subtitle" id="embedResultFilename">—</div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-emerald" id="btnDownloadStego">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Unduh PNG
+                  </button>
+                  <button class="btn btn-sm btn-primary" id="btnTestExtract">Uji Baca Pesan →</button>
+                </div>
+              </div>
+
+              <div class="alert success" id="embedRoundtripBanner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <div id="embedRoundtripText"><strong>Verifikasi Baca Ulang: BERHASIL.</strong> Pesan asli dan pesan terbaca identik.</div>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-label">Kualitas PSNR</div>
+                  <div class="kpi-val knn" id="embedKpiPsnr">—</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Nilai MSE</div>
+                  <div class="kpi-val" id="embedKpiMse">—</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Piksel Berubah</div>
+                  <div class="kpi-val svm" id="embedKpiPixels">—</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Bit Disisipkan</div>
+                  <div class="kpi-val" id="embedKpiBits">—</div>
+                </div>
+              </div>
+
+              <div class="stage-toolbar">
+                <div class="view-pills" id="embedViewPills">
+                  <button class="view-pill active" data-eview="slider">Geser Banding</button>
+                  <button class="view-pill" data-eview="side">Berdampingan</button>
+                  <button class="view-pill" data-eview="diff">Peta Perbedaan LSB</button>
+                </div>
+                <span class="card-subtitle" id="embedViewHint">Geser garis untuk membandingkan Asli vs Stego</span>
+              </div>
+
+              <!-- Slider Compare -->
+              <div id="embedViewSlider" class="compare-slider">
+                <img id="cmpStegoImg" alt="Citra Stego" />
+                <div class="compare-overlay" id="cmpOverlay">
+                  <img id="cmpOrigImg" alt="Citra Asli" />
+                </div>
+                <div class="compare-handle" id="cmpHandle"></div>
+                <input type="range" min="0" max="100" value="50" class="compare-range" id="cmpRange" aria-label="Geser perbandingan" />
+                <span class="compare-tag left">Asli</span>
+                <span class="compare-tag right">Stego (LSB)</span>
+              </div>
+
+              <!-- Side by Side -->
+              <div id="embedViewSide" class="side-by-side hidden">
+                <div class="sbs-box">
+                  <img id="sbsOrigImg" alt="Citra Asli" />
+                  <span>Citra Asli</span>
+                </div>
+                <div class="sbs-box">
+                  <img id="sbsStegoImg" alt="Citra Stego" />
+                  <span>Citra Stego (LSB)</span>
+                </div>
+              </div>
+
+              <!-- Diff Map -->
+              <div id="embedViewDiff" class="image-stage hidden">
+                <img id="diffMapImg" alt="Peta perbedaan LSB" />
+              </div>
+
+              <div class="bits-box">
+                <strong>Sampel 64 Bit Pertama yang Disisipkan ke LSB</strong>
+                <span id="embedBitsPreview">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: BACA PESAN (EXTRACT) ===================== -->
+    <section id="tab-extract" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Baca Karakter / Kalimat dari Citra Stego</h1>
+          <p class="page-desc">
+            Unggah file citra stego (<code>.png</code>) yang sebelumnya dibuat oleh PolaLab maupun oleh notebook Google Colab Anda. Sistem mengekstrak bit LSB hingga menemukan delimiter <code>###END###</code>.
+          </p>
+        </div>
+        <div class="chip-row">
+          <span class="chip knn">Ekstraksi NumPy LSB</span>
+          <span class="chip">Kompatibel Colab .ipynb</span>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Unggah Citra Stego (.png)</h2>
+            </div>
+
+            <div class="dropzone" id="extractDropzone">
+              <input type="file" id="extractFileInput" accept="image/*" />
+              <div id="extractDropEmpty">
+                <div class="drop-icon" style="margin:0 auto 8px;color:var(--svm)">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="drop-title">Tarik file citra stego (.png) ke sini</div>
+                <div class="drop-hint">Hindari format JPG karena kompresi lossy merusak bit LSB</div>
+              </div>
+              <div id="extractDropPreview" class="hidden">
+                <img id="extractPreviewImg" class="drop-preview-img" alt="Pratinjau citra stego" />
+                <div class="drop-file-meta" id="extractFileMeta" style="margin-top:8px"></div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="btnRunExtract">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+              <span>Baca Pesan Rahasia</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" id="extractEmptyCard">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+              </div>
+              <div class="empty-title">Belum Ada Citra Stego Dibaca</div>
+              <div class="empty-desc">
+                Unggah file <code>.png</code> berisi pesan tersembunyi, atau gunakan tombol <strong>Uji Baca Pesan →</strong> dari tab <em>Sisipkan Pesan</em>.
+              </div>
+            </div>
+          </div>
+
+          <div id="extractResultWrap" class="hidden">
+            <div class="card">
+              <div id="extractWarningBox" class="alert warn hidden"></div>
+
+              <div class="decoded-box" id="extractDecodedBox">
+                <div class="decoded-label" id="extractStatusLabel">Pesan Rahasia Berhasil Ditemukan</div>
+                <div class="decoded-text" id="extractDecodedText">—</div>
+              </div>
+
+              <div class="btn-group" style="margin-bottom:16px">
+                <button class="btn btn-sm btn-emerald" id="btnCopyExtracted">Salin Pesan</button>
+                <button class="btn btn-sm btn-secondary" id="btnSpeakExtracted">🔊 Bacakan (Suara)</button>
+                <button class="btn btn-sm btn-secondary" id="btnDownloadTxt">Unduh .txt</button>
+                <button class="btn btn-sm btn-ghost" id="btnExtractedToOcr">Jadikan Gambar Uji OCR →</button>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-label">Karakter</div>
+                  <div class="kpi-val knn" id="extKpiChars">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Kata</div>
+                  <div class="kpi-val" id="extKpiWords">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Ukuran Byte</div>
+                  <div class="kpi-val svm" id="extKpiBytes">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Format / Dimensi</div>
+                  <div class="kpi-val" id="extKpiDim" style="font-size:13.5px">—</div>
+                </div>
+              </div>
+
+              <div class="bits-box">
+                <strong>Sampel 64 Bit LSB Awal yang Diekstrak dari Citra</strong>
+                <span id="extractBitsPreview">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: EVALUASI & ARSITEKTUR ===================== -->
+    <section id="tab-eval" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Evaluasi Model &amp; Arsitektur Sistem</h1>
+          <p class="page-desc">
+            Ringkasan performa nyata hasil pelatihan kedua model OCR (SVM vs KNN) pada dataset 36 kelas (<code>0–9</code> &amp; <code>A–Z</code>) serta diagram alur pipeline pengenalan pola dan steganografi LSB.
+          </p>
+        </div>
+        <div class="chip-row" id="evalDatasetChipRow">
+          <span class="chip">standard-ocr-dataset</span>
+        </div>
+      </div>
+
+      <div id="evalUnavailableAlert" class="alert warn hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <div>Data metrik evaluasi belum ditemukan. Jalankan <code>python train_models.py</code> untuk melatih model dan menghasilkan <code>models/metrics.json</code>.</div>
+      </div>
+
+      <div id="evalContent">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Akurasi SVM (RBF)</div>
+            <div class="kpi-val svm" id="evalSvmAcc">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Akurasi KNN (k=3)</div>
+            <div class="kpi-val knn" id="evalKnnAcc">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Data Latih / Uji</div>
+            <div class="kpi-val" id="evalSamples" style="font-size:15px">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Kelas &amp; Dimensi HOG</div>
+            <div class="kpi-val" id="evalHogDim" style="font-size:15px">—</div>
+          </div>
+        </div>
+
+        <div class="workbench-even" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Perbandingan Akurasi &amp; F1-Score</h2>
+              <span class="card-subtitle">Data Uji (36 Kelas)</span>
+            </div>
+            <svg id="evalBarChart" class="bar-chart" viewBox="0 0 460 250" aria-label="Grafik perbandingan model"></svg>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Pasangan Kesalahan Terbanyak</h2>
+              <span class="card-subtitle">Insight utama dari evaluasi</span>
+            </div>
+            <div class="alert info" style="margin-bottom:12px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <div>Karakter <strong>0</strong> (angka nol) dan <strong>O</strong> (huruf O) memiliki kemiripan bentuk geometris tinggi pada fitur HOG 32×32, sehingga menjadi sumber kesalahan dominan bagi kedua model.</div>
+            </div>
+            <div class="confusion-list" id="evalConfusionList"></div>
+          </div>
+        </div>
+
+        <!-- Per-class table -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Metrik Detail Per Kelas (0–9 &amp; A–Z)</h2>
+              <div class="card-subtitle">Baris kuning menandakan F1-score &lt; 100%</div>
+            </div>
+            <div class="view-pills" id="evalClassFilter">
+              <button class="view-pill active" data-filter="all">Semua (36)</button>
+              <button class="view-pill" data-filter="digits">Angka 0–9</button>
+              <button class="view-pill" data-filter="letters">Huruf A–Z</button>
+              <button class="view-pill" data-filter="imperfect">F1 &lt; 100%</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Support</th>
+                  <th>SVM Precision</th>
+                  <th>SVM Recall</th>
+                  <th>SVM F1</th>
+                  <th>KNN Precision</th>
+                  <th>KNN Recall</th>
+                  <th>KNN F1</th>
+                </tr>
+              </thead>
+              <tbody id="evalTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arsitektur Sistem -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Arsitektur Pipeline PolaLab</h2>
+          <span class="card-subtitle">Berbasis Mini_Proyek_pengenalan_pola.ipynb</span>
+        </div>
+        <div class="section-label" style="margin-top:0;color:var(--svm)">1. Pipeline Pengenalan Karakter (OCR)</div>
+        <div class="pipeline">
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 01</div>
+            <div class="pipe-name">Input Citra</div>
+            <div class="pipe-detail">Unggah / Kanvas / Ketik teks</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 02</div>
+            <div class="pipe-name">Binarisasi Otsu</div>
+            <div class="pipe-detail">Grayscale &amp; auto-invert latar</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 03</div>
+            <div class="pipe-name">Segmentasi Kontur</div>
+            <div class="pipe-detail">Urut baris &amp; spasi kata, ROI 32×32</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 04</div>
+            <div class="pipe-name">Ekstraksi HOG</div>
+            <div class="pipe-detail">9 orient, 8×8 cell → 324 fitur</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 05</div>
+            <div class="pipe-name">SVM &amp; KNN</div>
+            <div class="pipe-detail">Prediksi paralel + probabilitas Top-3</div>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:18px;color:var(--knn)">2. Pipeline Steganografi LSB (Sisipkan &amp; Baca Pesan)</div>
+        <div class="pipeline">
+          <div class="pipe-step stego">
+            <div class="pipe-num">STEP 01</div>
+            <div class="pipe-name">Teks + Delimiter</div>
+            <div class="pipe-detail">Pesan UTF-8 + <code>###END###</code></div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step stego">
+            <div class="pipe-num">STEP 02</div>
+            <div class="pipe-name">Konversi Biner</div>
+            <div class="pipe-detail">8 bit per byte (MSB-first)</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step stego">
+            <div class="pipe-num">STEP 03</div>
+            <div class="pipe-name">Substitusi LSB</div>
+            <div class="pipe-detail"><code>(pixel &amp; 0xFE) | bit</code></div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step stego">
+            <div class="pipe-num">STEP 04</div>
+            <div class="pipe-name">Encode PNG &amp; PSNR</div>
+            <div class="pipe-detail">Lossless PNG + verifikasi ulang</div>
+          </div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step stego">
+            <div class="pipe-num">STEP 05</div>
+            <div class="pipe-name">Ekstraksi LSB</div>
+            <div class="pipe-detail">Pack 8 bit hingga delimiter</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

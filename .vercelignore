@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.vercel/
+.env*
+models/*.pkl
+Mini_Proyek_pengenalan_pola (1).ipynb
+train_models.py
+export_models_npz.py
+run.py
+START_WEB.bat
+requirements-local.txt
+backend/ocr_engine.py
+backend/stego_engine.py
+backend/hog_utils.py
+backend/main.py
+README.md

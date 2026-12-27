@@ -1,0 +1,5 @@
+# Dependensi super ringan khusus deployment Vercel (~68 MB, di bawah batas 250 MB)
+Flask>=3.0.0
+flask-cors>=4.0.0
+numpy>=1.26.0
+pillow>=10.0.0

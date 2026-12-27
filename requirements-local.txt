@@ -1,0 +1,11 @@
+# Dependensi lengkap untuk pelatihan lokal (opsional)
+Flask>=3.0.0
+flask-cors>=4.0.0
+numpy>=1.26.0
+opencv-python>=4.9.0
+pillow>=10.0.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+# Untuk dataset Kaggle persis seperti Google Colab:
+# scikit-image>=0.24.0
+# kagglehub>=0.3.0
