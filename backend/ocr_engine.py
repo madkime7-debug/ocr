@@ -199,8 +199,13 @@ class OCREngine:
                 "original_b64": _cv_to_b64_png(img),
                 "binary_b64": _cv_to_b64_png(thresh),
                 "annotated_compare_b64": _cv_to_b64_png(img),
+                "annotated_type_b64": _cv_to_b64_png(img),
                 "annotated_svm_b64": _cv_to_b64_png(img),
                 "annotated_knn_b64": _cv_to_b64_png(img),
+                "groups": {
+                    "svm": {"letters": [], "digits": [], "letters_text": "", "digits_text": "", "letter_count": 0, "digit_count": 0},
+                    "knn": {"letters": [], "digits": [], "letters_text": "", "digits_text": "", "letter_count": 0, "digit_count": 0},
+                },
                 "avg_svm_confidence": 0.0,
                 "avg_knn_confidence": 0.0,
             }
@@ -212,6 +217,12 @@ class OCREngine:
         img_svm = img.copy()
         img_knn = img.copy()
         img_cmp = img.copy()
+        img_type = img.copy()
+
+        svm_letters: List[str] = []
+        svm_digits: List[str] = []
+        knn_letters: List[str] = []
+        knn_digits: List[str] = []
 
         svm_lines_text: List[str] = []
         knn_lines_text: List[str] = []
@@ -307,6 +318,37 @@ class OCREngine:
                     cv2.LINE_AA,
                 )
 
+                svm_type = "angka" if pred_svm.isdigit() else "huruf"
+                knn_type = "angka" if pred_knn.isdigit() else "huruf"
+                if svm_type == "angka":
+                    svm_digits.append(pred_svm)
+                else:
+                    svm_letters.append(pred_svm)
+                if knn_type == "angka":
+                    knn_digits.append(pred_knn)
+                else:
+                    knn_letters.append(pred_knn)
+
+                # Gambar anotasi pengelompokan Huruf (biru #2563EB) vs Angka (oranye #EA580C)
+                type_bgr = (12, 88, 234) if svm_type == "angka" else (235, 99, 37)
+                type_tag = f"A:{pred_svm}" if svm_type == "angka" else f"H:{pred_svm}"
+                cv2.rectangle(img_type, (x, y), (x + w, y + h), type_bgr, 2)
+                font_sc = max(0.45, min(0.7, h / 68.0))
+                (tw, th), _ = cv2.getTextSize(type_tag, cv2.FONT_HERSHEY_SIMPLEX, font_sc, 2)
+                pill_y0 = max(0, y - th - 10)
+                pill_y1 = max(th + 8, y - 2)
+                cv2.rectangle(img_type, (x, pill_y0), (x + tw + 8, pill_y1), type_bgr, -1)
+                cv2.putText(
+                    img_type,
+                    type_tag,
+                    (x + 4, pill_y1 - 4),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    font_sc,
+                    (255, 255, 255),
+                    1,
+                    cv2.LINE_AA,
+                )
+
                 characters.append(
                     {
                         "index": char_index,
@@ -314,9 +356,11 @@ class OCREngine:
                         "space_before": has_space_before,
                         "bbox": {"x": int(x), "y": int(y), "w": int(w), "h": int(h)},
                         "svm_pred": pred_svm,
+                        "svm_type": svm_type,
                         "svm_confidence": svm_conf,
                         "svm_top3": top_svm,
                         "knn_pred": pred_knn,
+                        "knn_type": knn_type,
                         "knn_confidence": knn_conf,
                         "knn_top3": top_knn,
                         "match": is_match,
@@ -353,8 +397,27 @@ class OCREngine:
             "original_b64": _cv_to_b64_png(img),
             "binary_b64": _cv_to_b64_png(thresh),
             "annotated_compare_b64": _cv_to_b64_png(img_cmp),
+            "annotated_type_b64": _cv_to_b64_png(img_type),
             "annotated_svm_b64": _cv_to_b64_png(img_svm),
             "annotated_knn_b64": _cv_to_b64_png(img_knn),
+            "groups": {
+                "svm": {
+                    "letters": svm_letters,
+                    "digits": svm_digits,
+                    "letters_text": "".join(svm_letters),
+                    "digits_text": "".join(svm_digits),
+                    "letter_count": len(svm_letters),
+                    "digit_count": len(svm_digits),
+                },
+                "knn": {
+                    "letters": knn_letters,
+                    "digits": knn_digits,
+                    "letters_text": "".join(knn_letters),
+                    "digits_text": "".join(knn_digits),
+                    "letter_count": len(knn_letters),
+                    "digit_count": len(knn_digits),
+                },
+            },
             "avg_svm_confidence": round(avg_svm_conf, 2),
             "avg_knn_confidence": round(avg_knn_conf, 2),
         }

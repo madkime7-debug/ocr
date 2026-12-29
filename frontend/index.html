@@ -266,19 +266,63 @@
                 <span id="ocrAgreementRate" style="font-family:var(--font-mono)">100%</span>
               </div>
 
+              <div class="inline-legend">
+                <span><span class="legend-dot letter"></span>Biru = Huruf (A–Z)</span>
+                <span><span class="legend-dot digit"></span>Oranye = Angka (0–9)</span>
+              </div>
+
               <!-- Visualisasi -->
               <div class="stage-toolbar">
                 <div class="view-pills" id="ocrViewPills">
-                  <button class="view-pill active" data-view="compare">Perbandingan</button>
+                  <button class="view-pill active" data-view="type">Huruf vs Angka</button>
+                  <button class="view-pill" data-view="compare">Perbandingan</button>
                   <button class="view-pill" data-view="svm">SVM</button>
                   <button class="view-pill" data-view="knn">KNN</button>
                   <button class="view-pill" data-view="binary">Binarisasi Otsu</button>
                   <button class="view-pill" data-view="original">Asli</button>
                 </div>
-                <span class="card-subtitle" id="ocrViewLegend">Hijau = Sama • Oranye = Berbeda</span>
+                <span class="card-subtitle" id="ocrViewLegend">Biru (H:) = Huruf (A–Z) • Oranye (A:) = Angka (0–9)</span>
               </div>
               <div class="image-stage">
                 <img id="ocrStageImg" alt="Visualisasi deteksi OCR" />
+              </div>
+            </div>
+
+            <!-- Pengelompokan Huruf vs Angka -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Pengelompokan Huruf &amp; Angka</h2>
+                  <div class="card-subtitle">Karakter terdeteksi dipisahkan otomatis berdasarkan jenisnya.</div>
+                </div>
+                <div class="view-pills" id="groupModelPills">
+                  <button class="view-pill active" data-gmodel="svm">SVM</button>
+                  <button class="view-pill" data-gmodel="knn">KNN</button>
+                </div>
+              </div>
+              <div class="group-pair">
+                <div class="group-card letter">
+                  <div class="group-head">
+                    <span class="group-label">Huruf (A–Z)</span>
+                    <span class="group-count" id="groupLetterCount">0 huruf</span>
+                  </div>
+                  <div class="group-joined" id="groupLetterText">—</div>
+                  <div class="group-chips" id="groupLetterChips"></div>
+                  <div>
+                    <button class="btn btn-sm btn-secondary" id="btnCopyLetters">Salin Huruf</button>
+                  </div>
+                </div>
+                <div class="group-card digit">
+                  <div class="group-head">
+                    <span class="group-label">Angka (0–9)</span>
+                    <span class="group-count" id="groupDigitCount">0 angka</span>
+                  </div>
+                  <div class="group-joined" id="groupDigitText">—</div>
+                  <div class="group-chips" id="groupDigitChips"></div>
+                  <div>
+                    <button class="btn btn-sm btn-secondary" id="btnCopyDigits">Salin Angka</button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -289,10 +333,17 @@
                   <h2 class="card-title">Rincian Per Karakter (ROI 32×32 &amp; Peta HOG)</h2>
                   <div class="card-subtitle">Klik salah satu karakter untuk melihat probabilitas Top-3 kedua model.</div>
                 </div>
+                <div class="view-pills" id="charFilterPills">
+                  <button class="view-pill active" data-cfilter="all">Semua</button>
+                  <button class="view-pill" data-cfilter="huruf">Huruf</button>
+                  <button class="view-pill" data-cfilter="angka">Angka</button>
+                  <button class="view-pill" data-cfilter="diff">Berbeda</button>
+                </div>
               </div>
               <div class="char-grid" id="ocrCharGrid"></div>
 
               <div class="char-inspector hidden" id="ocrCharInspector">
+                <div class="inspector-meta-bar" id="inspMetaBar"></div>
                 <div class="inspector-grid">
                   <div class="inspector-imgs">
                     <div class="inspector-img-box">

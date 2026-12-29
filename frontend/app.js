@@ -8,7 +8,9 @@
     ocrMode: "upload",
     ocrFile: null,
     ocrLastResult: null,
-    ocrActiveView: "compare",
+    ocrActiveView: "type",
+    ocrGroupModel: "svm",
+    ocrCharFilter: "all",
     ocrSelectedChar: null,
 
     embedFile: null,
@@ -435,6 +437,37 @@
     $("btnSpeakSvm").addEventListener("click", () => speakText(state.ocrLastResult?.svm_text));
     $("btnSpeakKnn").addEventListener("click", () => speakText(state.ocrLastResult?.knn_text));
 
+    // Pengelompokan Huruf vs Angka pills & copy buttons
+    $("groupModelPills").querySelectorAll(".view-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.ocrGroupModel = pill.dataset.gmodel;
+        $("groupModelPills").querySelectorAll(".view-pill").forEach((p) =>
+          p.classList.toggle("active", p === pill)
+        );
+        if (state.ocrLastResult) renderCharGroups(state.ocrLastResult);
+      });
+    });
+
+    $("btnCopyLetters").addEventListener("click", () => {
+      const grp = getGroups(state.ocrLastResult, state.ocrGroupModel);
+      copyText(grp.letters_text, "Daftar huruf");
+    });
+    $("btnCopyDigits").addEventListener("click", () => {
+      const grp = getGroups(state.ocrLastResult, state.ocrGroupModel);
+      copyText(grp.digits_text, "Daftar angka");
+    });
+
+    // Character breakdown filter pills
+    $("charFilterPills").querySelectorAll(".view-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.ocrCharFilter = pill.dataset.cfilter;
+        $("charFilterPills").querySelectorAll(".view-pill").forEach((p) =>
+          p.classList.toggle("active", p === pill)
+        );
+        if (state.ocrLastResult) renderCharGrid(state.ocrLastResult.characters || []);
+      });
+    });
+
     $("btnSendOcrToStego").addEventListener("click", async () => {
       if (!state.ocrLastResult) return;
       const bestText = state.ocrLastResult.knn_text || state.ocrLastResult.svm_text || "";
@@ -537,8 +570,8 @@
     $("ocrMetaSummary").textContent =
       `${data.filename || "citra"} • ${data.width}×${data.height}px • ${data.total_chars} karakter • ${data.line_count} baris`;
 
-    $("ocrSvmText").textContent = data.svm_text || "(kosong)";
-    $("ocrKnnText").textContent = data.knn_text || "(kosong)";
+    $("ocrSvmText").innerHTML = renderColorizedText(data.svm_text);
+    $("ocrKnnText").innerHTML = renderColorizedText(data.knn_text);
     $("ocrSvmConf").textContent = `Rata-rata ${data.avg_svm_confidence}%`;
     $("ocrKnnConf").textContent = `Rata-rata ${data.avg_knn_confidence}%`;
 
@@ -558,20 +591,71 @@
     }
 
     renderOcrStageImage();
+    renderCharGroups(data);
     renderCharGrid(data.characters || []);
+  }
+
+  function renderColorizedText(text) {
+    if (!text) return `<span style="color:var(--text-muted)">(kosong)</span>`;
+    return Array.from(text)
+      .map((ch) => {
+        if (ch === "\n") return "\n";
+        if (/[0-9]/.test(ch)) return `<span class="tok-digit">${escapeHtml(ch)}</span>`;
+        if (/[A-Za-z]/.test(ch)) return `<span class="tok-letter">${escapeHtml(ch)}</span>`;
+        return escapeHtml(ch);
+      })
+      .join("");
+  }
+
+  function getGroups(data, modelKey) {
+    if (data?.groups?.[modelKey]) return data.groups[modelKey];
+    const chars = data?.characters || [];
+    const letters = [];
+    const digits = [];
+    chars.forEach((c) => {
+      const ch = modelKey === "knn" ? c.knn_pred : c.svm_pred;
+      if (/^[0-9]$/.test(ch)) digits.push(ch);
+      else letters.push(ch);
+    });
+    return {
+      letters,
+      digits,
+      letters_text: letters.join(""),
+      digits_text: digits.join(""),
+      letter_count: letters.length,
+      digit_count: digits.length,
+    };
+  }
+
+  function renderCharGroups(data) {
+    const grp = getGroups(data, state.ocrGroupModel);
+    $("groupLetterCount").textContent = `${grp.letter_count} huruf`;
+    $("groupDigitCount").textContent = `${grp.digit_count} angka`;
+
+    $("groupLetterText").textContent = grp.letters_text || "(tidak ada huruf)";
+    $("groupDigitText").textContent = grp.digits_text || "(tidak ada angka)";
+
+    $("groupLetterChips").innerHTML = grp.letters.length
+      ? grp.letters.map((ch) => `<span class="type-chip letter">${escapeHtml(ch)}</span>`).join("")
+      : `<span class="card-subtitle">—</span>`;
+
+    $("groupDigitChips").innerHTML = grp.digits.length
+      ? grp.digits.map((ch) => `<span class="type-chip digit">${escapeHtml(ch)}</span>`).join("")
+      : `<span class="card-subtitle">—</span>`;
   }
 
   function renderOcrStageImage() {
     const data = state.ocrLastResult;
     if (!data) return;
     const map = {
+      type: { src: data.annotated_type_b64 || data.annotated_compare_b64, legend: "Biru (H:) = Huruf (A–Z) • Oranye (A:) = Angka (0–9)" },
       compare: { src: data.annotated_compare_b64, legend: "Hijau = Kedua model sama • Oranye = Berbeda (SVM|KNN)" },
       svm: { src: data.annotated_svm_b64, legend: "Bounding box & prediksi model SVM (RBF)" },
       knn: { src: data.annotated_knn_b64, legend: "Bounding box & prediksi model KNN (k=3)" },
       binary: { src: data.binary_b64, legend: "Hasil binarisasi Otsu (input untuk segmentasi kontur)" },
       original: { src: data.original_b64, legend: "Gambar input asli sebelum prapemrosesan" },
     };
-    const item = map[state.ocrActiveView] || map.compare;
+    const item = map[state.ocrActiveView] || map.type;
     $("ocrStageImg").src = item.src;
     $("ocrViewLegend").textContent = item.legend;
   }
@@ -585,10 +669,30 @@
       return;
     }
 
-    grid.innerHTML = chars
-      .map(
-        (c, i) => `
-        <button type="button" class="char-tile ${c.match ? "" : "diff"}" data-char-idx="${i}">
+    const filter = state.ocrCharFilter || "all";
+    const indexed = chars
+      .map((c, i) => ({ c, i, cType: c.svm_type || (/^[0-9]$/.test(c.svm_pred) ? "angka" : "huruf") }))
+      .filter(({ c, cType }) => {
+        if (filter === "huruf") return cType === "huruf";
+        if (filter === "angka") return cType === "angka";
+        if (filter === "diff") return !c.match;
+        return true;
+      });
+
+    if (!indexed.length) {
+      grid.innerHTML = `<div class="card-subtitle">Tidak ada karakter pada kategori filter ini.</div>`;
+      inspector.classList.add("hidden");
+      return;
+    }
+
+    grid.innerHTML = indexed
+      .map(({ c, i, cType }) => {
+        const isDigit = cType === "angka";
+        const typeCls = isDigit ? "digit" : "letter";
+        const typeLabel = isDigit ? "ANGKA" : "HURUF";
+        return `
+        <button type="button" class="char-tile is-${typeCls} ${c.match ? "" : "diff"}" data-char-idx="${i}">
+          <span class="type-tag ${typeCls}">${typeLabel}</span>
           <div class="char-tile-imgs">
             <img src="${c.roi_b64}" alt="ROI ${escapeHtml(c.svm_pred)}" />
             <img src="${c.hog_b64}" alt="HOG ${escapeHtml(c.svm_pred)}" />
@@ -599,8 +703,8 @@
             <span class="p-knn">${escapeHtml(c.knn_pred)}</span>
           </div>
           <div class="char-tile-sub">#${i + 1} • B${c.line}</div>
-        </button>`
-      )
+        </button>`;
+      })
       .join("");
 
     grid.querySelectorAll(".char-tile").forEach((tile) => {
@@ -610,9 +714,8 @@
       });
     });
 
-    // Auto-select first differing char, or first char
-    const firstDiff = chars.findIndex((c) => !c.match);
-    selectCharInspector(firstDiff >= 0 ? firstDiff : 0);
+    const firstDiff = indexed.find(({ c }) => !c.match);
+    selectCharInspector(firstDiff ? firstDiff.i : indexed[0].i);
   }
 
   function selectCharInspector(idx) {
@@ -621,9 +724,20 @@
     if (!c) return;
     state.ocrSelectedChar = idx;
 
-    $("ocrCharGrid").querySelectorAll(".char-tile").forEach((t, i) => {
-      t.classList.toggle("active", i === idx);
+    $("ocrCharGrid").querySelectorAll(".char-tile").forEach((t) => {
+      t.classList.toggle("active", Number(t.dataset.charIdx) === idx);
     });
+
+    const svmType = c.svm_type || (/^[0-9]$/.test(c.svm_pred) ? "angka" : "huruf");
+    const knnType = c.knn_type || (/^[0-9]$/.test(c.knn_pred) ? "angka" : "huruf");
+    const sCls = svmType === "angka" ? "digit" : "letter";
+    const kCls = knnType === "angka" ? "digit" : "letter";
+    const sameType = svmType === knnType;
+    $("inspMetaBar").innerHTML = `
+      <span>Karakter #${idx + 1} (Baris ${c.line})</span>
+      <span class="type-tag ${sCls}" style="margin:0">SVM: ${svmType === "angka" ? "ANGKA" : "HURUF"} (${escapeHtml(c.svm_pred)})</span>
+      ${sameType ? "" : `<span class="type-tag ${kCls}" style="margin:0">KNN: ${knnType === "angka" ? "ANGKA" : "HURUF"} (${escapeHtml(c.knn_pred)})</span>`}
+    `;
 
     $("ocrCharInspector").classList.remove("hidden");
     $("inspRoiImg").src = c.roi_b64;

@@ -175,8 +175,13 @@ class LiteOCREngine:
                 "original_b64": orig_b64,
                 "binary_b64": bin_b64,
                 "annotated_compare_b64": orig_b64,
+                "annotated_type_b64": orig_b64,
                 "annotated_svm_b64": orig_b64,
                 "annotated_knn_b64": orig_b64,
+                "groups": {
+                    "svm": {"letters": [], "digits": [], "letters_text": "", "digits_text": "", "letter_count": 0, "digit_count": 0},
+                    "knn": {"letters": [], "digits": [], "letters_text": "", "digits_text": "", "letter_count": 0, "digit_count": 0},
+                },
                 "avg_svm_confidence": 0.0,
                 "avg_knn_confidence": 0.0,
             }
@@ -187,9 +192,16 @@ class LiteOCREngine:
         img_svm = rgb_img.copy()
         img_knn = rgb_img.copy()
         img_cmp = rgb_img.copy()
+        img_type = rgb_img.copy()
         draw_svm = ImageDraw.Draw(img_svm)
         draw_knn = ImageDraw.Draw(img_knn)
         draw_cmp = ImageDraw.Draw(img_cmp)
+        draw_type = ImageDraw.Draw(img_type)
+
+        svm_letters: List[str] = []
+        svm_digits: List[str] = []
+        knn_letters: List[str] = []
+        knn_digits: List[str] = []
 
         svm_lines_text: List[str] = []
         knn_lines_text: List[str] = []
@@ -241,6 +253,28 @@ class LiteOCREngine:
                 draw_cmp.rectangle([x, y, x + w, y + h], outline=cmp_color, width=2)
                 draw_cmp.text((x, label_y), cmp_label, fill=cmp_color, font=label_font)
 
+                svm_type = "angka" if pred_svm.isdigit() else "huruf"
+                knn_type = "angka" if pred_knn.isdigit() else "huruf"
+                if svm_type == "angka":
+                    svm_digits.append(pred_svm)
+                else:
+                    svm_letters.append(pred_svm)
+                if knn_type == "angka":
+                    knn_digits.append(pred_knn)
+                else:
+                    knn_letters.append(pred_knn)
+
+                type_rgb = (234, 88, 12) if svm_type == "angka" else (37, 99, 235)
+                type_tag = f"A:{pred_svm}" if svm_type == "angka" else f"H:{pred_svm}"
+                tag_font = _find_font(size=max(11, min(16, h // 3)), bold=True)
+                tb = draw_type.textbbox((0, 0), type_tag, font=tag_font)
+                tw, th = tb[2] - tb[0], tb[3] - tb[1]
+                pill_y0 = max(0, y - th - 8)
+                pill_y1 = max(th + 6, y - 2)
+                draw_type.rectangle([x, y, x + w, y + h], outline=type_rgb, width=2)
+                draw_type.rectangle([x, pill_y0, x + tw + 8, pill_y1], fill=type_rgb)
+                draw_type.text((x + 4 - tb[0], pill_y0 + 3 - tb[1]), type_tag, fill=(255, 255, 255), font=tag_font)
+
                 roi_vis = Image.fromarray(roi_resized, mode="L").resize((64, 64), Image.Resampling.NEAREST)
                 characters.append(
                     {
@@ -249,9 +283,11 @@ class LiteOCREngine:
                         "space_before": has_space_before,
                         "bbox": {"x": int(x), "y": int(y), "w": int(w), "h": int(h)},
                         "svm_pred": pred_svm,
+                        "svm_type": svm_type,
                         "svm_confidence": svm_conf,
                         "svm_top3": top_svm,
                         "knn_pred": pred_knn,
+                        "knn_type": knn_type,
                         "knn_confidence": knn_conf,
                         "knn_top3": top_knn,
                         "match": is_match,
@@ -282,8 +318,27 @@ class LiteOCREngine:
             "original_b64": orig_b64,
             "binary_b64": bin_b64,
             "annotated_compare_b64": _pil_to_b64_png(img_cmp),
+            "annotated_type_b64": _pil_to_b64_png(img_type),
             "annotated_svm_b64": _pil_to_b64_png(img_svm),
             "annotated_knn_b64": _pil_to_b64_png(img_knn),
+            "groups": {
+                "svm": {
+                    "letters": svm_letters,
+                    "digits": svm_digits,
+                    "letters_text": "".join(svm_letters),
+                    "digits_text": "".join(svm_digits),
+                    "letter_count": len(svm_letters),
+                    "digit_count": len(svm_digits),
+                },
+                "knn": {
+                    "letters": knn_letters,
+                    "digits": knn_digits,
+                    "letters_text": "".join(knn_letters),
+                    "digits_text": "".join(knn_digits),
+                    "letter_count": len(knn_letters),
+                    "digit_count": len(knn_digits),
+                },
+            },
             "avg_svm_confidence": round(avg_svm_conf, 2),
             "avg_knn_confidence": round(avg_knn_conf, 2),
         }
